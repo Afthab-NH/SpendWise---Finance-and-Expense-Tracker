@@ -13,26 +13,15 @@ import {
   Receipt,
   Pencil,
   Trash2,
-  Download,
-  FileSpreadsheet,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
 import TransactionForm from "../../components/transactions/TransactionForm";
 import LogoutButton from "../../features/auth/LogoutButton";
 import { deleteTransaction } from "../../features/transactions/transactionSlice";
-import TransactionFilters from "../../components/transactions/TransactionFilters";
 
 function TransactionsPage() {
-
   const dispatch = useDispatch();
-
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedType, setSelectedType] = useState("all")
-  const [selectedCategory, setSelectedCategory] = useState("all")
-
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
 
   const transactions = useSelector(
     (state) => state.transactions.transactions
@@ -98,6 +87,11 @@ function TransactionsPage() {
     },
   ];
 
+  // Sort transactions by latest date
+  const sortedTransactions = [...transactions].sort(
+    (a, b) => new Date(b.date) - new Date(a.date)
+  );
+
   // Close transaction modal
   const closeTransactionForm = () => {
     setShowTransactionForm(false);
@@ -121,106 +115,6 @@ function TransactionsPage() {
     setShowTransactionForm(false);
     setEditingTransaction(transaction);
   };
-
-  // Filtering Logic
-  const filteredTransactions = transactions.filter((transaction) => {
-  const matchesSearch = transaction.title
-    .toLowerCase()
-    .includes(searchTerm.toLowerCase());
-
-  const matchesType =
-    selectedType === "all" || transaction.type === selectedType;
-
-  const matchesCategory =
-    selectedCategory === "all" ||
-    transaction.category === selectedCategory;
-
-  const matchesStartDate =
-    !startDate || transaction.date >= startDate;
-
-  const matchesEndDate =
-    !endDate || transaction.date <= endDate;
-
-  return (
-    matchesSearch &&
-    matchesType &&
-    matchesCategory &&
-    matchesStartDate &&
-    matchesEndDate
-  );
-});
-
-const sortedTransactions = [...filteredTransactions].sort(
-  (a, b) => new Date(b.date) - new Date(a.date)
-);
-
-const resetFilters = () => {
-    setSearchTerm("");
-    setSelectedType("all");
-    setSelectedCategory("");
-    setStartDate("");
-    setEndDate("");
-};
-
-const handleExportCSV = () => {
-    if(filteredTransactions.length === 0){
-        toast.error("No transactions available to export");
-        return;
-    }
-
-    const headers = [
-        "Title",
-        "Amount",
-        "Type",
-        "Category",
-        "Date",
-        "Description",
-    ];
-
-    const escapeCSV = (value) => `${String(value ?? "").replace(/"/g, '""')}"`;
-
-    const csvRows = [
-        headers.map(escapeCSV).join(","),
-        ...sortedTransactions.map((transaction) => 
-        [
-            transaction.title,
-            transaction.amount,
-            transaction.type,
-            transaction.category,
-            transaction.date,
-            transaction.description,
-        ]
-            .map(escapeCSV)
-            .join(",")
-        ),
-    ];
-
-    const csvContent = "\uFEEF" + csvRows.join("\n");
-    
-    const blob = new Blob([csvContent], {
-        type: "text/csv; charset=utf-8;",
-    });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = `spendwise-transactions-${new Date()
-        .toISOString()
-        .split("T")[0]}.csv`;
-
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-
-
-
-
-}
-
-
-
 
   return (
     <section className="min-h-screen bg-slate-50 px-6 py-24">
@@ -294,19 +188,6 @@ const handleExportCSV = () => {
         </div>
 
         {/* Transaction Table */}
-        <TransactionFilters
-            searchTerm={searchTerm}
-            setSearchTerm={setSearchTerm}
-            selectedType={selectedType}
-            setSelectedType={setSelectedType}
-            selectedCategory={selectedCategory}
-            setSelectedCategory={setSelectedCategory}
-            startDate={startDate}
-            setStartDate={setStartDate}
-            endDate={endDate}
-            setEndDate={setEndDate}
-            onReset={resetFilters}
-/>
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
           {/* Table Header */}
@@ -323,7 +204,7 @@ const handleExportCSV = () => {
 
             <div className="flex items-center gap-2 text-sm text-slate-500">
               <Receipt size={17} />
-              {filteredTransactions.length} records
+              {transactions.length} records
             </div>
           </div>
 
